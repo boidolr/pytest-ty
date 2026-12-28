@@ -111,7 +111,17 @@ class TyFile(pytest.File):
         return [TyItem.from_parent(self, name=TyItem.name)]
 
 
-class TyItem(pytest.Item):
+class _TyBaseItem(pytest.Item):
+    """Report ty errors without the traceback, which only shows plugin code."""
+
+    def repr_failure(self, excinfo, style=None):
+        """Return only the message of a TyError."""
+        if isinstance(excinfo.value, TyError):
+            return str(excinfo.value)
+        return super().repr_failure(excinfo, style)
+
+
+class TyItem(_TyBaseItem):
     name = "ty"
 
     def __init__(self, *args, **kwargs):
@@ -128,7 +138,7 @@ class TyItem(pytest.Item):
             raise TyError("\n".join(errors))
 
 
-class TyStatusItem(pytest.Item):
+class TyStatusItem(_TyBaseItem):
     name = "ty::status"
 
     def __init__(self, *args, **kwargs):
