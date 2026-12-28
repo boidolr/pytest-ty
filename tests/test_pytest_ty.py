@@ -244,3 +244,24 @@ def test_status_item_fails_for_uncollected_file_with_errors(pytester: pytest.Pyt
     result.stdout.fnmatch_lines(["*::ty::status FAILED*"])
     result.stdout.fnmatch_lines(["*test_failing_file*"])
     assert result.ret == 1
+
+
+@pytest.mark.usefixtures("failing_test")
+def test_failure_has_no_traceback(pytester: pytest.Pytester) -> None:
+    """Make sure that only the ty output is shown, not the source code of the plugin."""
+
+    result = pytester.runpytest("--ty", "-v")
+
+    result.stdout.fnmatch_lines(["test_failing_file.py:*: invalid-assignment: *"])
+    result.stdout.fnmatch_lines(["ty exited with code 1"])
+    result.stdout.no_fnmatch_line("*def runtest(self)*")
+    result.stdout.no_fnmatch_line("*plugin.py:*")
+    assert result.ret == 1
+
+
+@pytest.mark.usefixtures("failing_test")
+def test_failure_summary_includes_message(pytester: pytest.Pytester) -> None:
+    result = pytester.runpytest("--ty")
+
+    result.stdout.fnmatch_lines(["FAILED test_failing_file.py::ty - *", "FAILED ::ty::status - *"])
+    assert result.ret == 1
