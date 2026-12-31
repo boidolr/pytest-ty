@@ -260,8 +260,14 @@ def test_failure_has_no_traceback(pytester: pytest.Pytester) -> None:
 
 
 @pytest.mark.usefixtures("failing_test")
-def test_failure_summary_includes_message(pytester: pytest.Pytester) -> None:
+def test_failure_summary_includes_message(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COLUMNS", "120")
     result = pytester.runpytest("--ty")
 
-    result.stdout.fnmatch_lines(["FAILED test_failing_file.py::ty - *", "FAILED ::ty::status - *"])
+    result.stdout.fnmatch_lines(
+        [
+            "FAILED test_failing_file.py::ty - *invalid-assignment:*",
+            "FAILED ::ty::status - *ty exited with code 1",
+        ]
+    )
     assert result.ret == 1

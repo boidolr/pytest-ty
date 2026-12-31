@@ -115,9 +115,9 @@ class _TyBaseItem(pytest.Item):
     """Report ty errors without the traceback, which only shows plugin code."""
 
     def repr_failure(self, excinfo, style=None):
-        """Return only the message of a TyError."""
+        """Show only the TyError message while keeping pytest's summary metadata."""
         if isinstance(excinfo.value, TyError):
-            return str(excinfo.value)
+            return excinfo.getrepr(style="value", chain=False)
         return super().repr_failure(excinfo, style)
 
 
