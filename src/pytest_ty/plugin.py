@@ -114,6 +114,10 @@ class TyFile(pytest.File):
 class _TyBaseItem(pytest.Item):
     """Report ty errors without the traceback, which only shows plugin code."""
 
+    def reportinfo(self) -> "tuple[pathlib.Path, int | None, str]":
+        path, _, name = self.nodeid.partition("::")
+        return self.path, None, f"ty check: {path}" if path else name
+
     def repr_failure(self, excinfo, style=None):
         """Show only the TyError message while keeping pytest's summary metadata."""
         if isinstance(excinfo.value, TyError):

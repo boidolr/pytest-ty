@@ -252,8 +252,15 @@ def test_failure_has_no_traceback(pytester: pytest.Pytester) -> None:
 
     result = pytester.runpytest("--ty", "-v")
 
-    result.stdout.fnmatch_lines(["test_failing_file.py:*: invalid-assignment: *"])
-    result.stdout.fnmatch_lines(["ty exited with code 1"])
+    result.stdout.fnmatch_lines(
+        [
+            "_* ty check: test_failing_file.py *_",
+            "test_failing_file.py:*: invalid-assignment: *",
+            "_* ty::status *_",
+            "ty exited with code 1",
+        ],
+        consecutive=True,
+    )
     result.stdout.no_fnmatch_line("*def runtest(self)*")
     result.stdout.no_fnmatch_line("*plugin.py:*")
     assert result.ret == 1
