@@ -2,6 +2,7 @@ import functools
 import itertools
 import json
 import subprocess
+import sys
 import typing
 
 import pytest
@@ -10,9 +11,20 @@ from ty import find_ty_bin
 if typing.TYPE_CHECKING:  # pragma: no cover
     import pathlib
 
+_T = typing.TypeVar("_T", bound=typing.Callable[..., object])
+
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+
+    def override(func: _T) -> _T:
+        return func  # pragma: no cover
+
 
 _TY_RESULTS_STASH_KEY = pytest.StashKey[dict[str, list[str]]]()
 _TY_FAILURE_MARKER: typing.Final = "*"
+# Mirrors pytest's internal traceback style literal; pytest exposes no public alias.
+_TracebackStyle: typing.TypeAlias = typing.Literal["auto", "long", "short", "line", "no", "native", "value"]
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -45,11 +57,11 @@ def pytest_collection_modifyitems(session: pytest.Session, items: list[pytest.It
 
 
 def _run_ty_once(config: pytest.Config) -> dict[str, list[str]]:
-    if (results := config.stash.get(_TY_RESULTS_STASH_KEY, None)) is not None:
-        return results
+    if (cached := config.stash.get(_TY_RESULTS_STASH_KEY, None)) is not None:
+        return cached
 
     command = [_ty_bin(), "check", "--output-format=gitlab"]
-    results = {}
+    results: dict[str, list[str]] = {}
 
     try:
         subprocess.run(command, check=True, timeout=60, capture_output=True, cwd=config.rootpath)  # noqa: S603
@@ -114,11 +126,17 @@ class TyFile(pytest.File):
 class _TyBaseItem(pytest.Item):
     """Report ty errors without the traceback, which only shows plugin code."""
 
+    @override
     def reportinfo(self) -> "tuple[pathlib.Path, int | None, str]":
         path, _, name = self.nodeid.partition("::")
         return self.path, None, f"ty check: {path}" if path else name
 
-    def repr_failure(self, excinfo, style=None):
+    @override
+    def repr_failure(
+        self,
+        excinfo: "pytest.ExceptionInfo[BaseException]",
+        style: "_TracebackStyle | None" = None,
+    ) -> typing.Any:  # noqa: ANN401
         """Show only the TyError message while keeping pytest's summary metadata."""
         if isinstance(excinfo.value, TyError):
             return excinfo.getrepr(style="value", chain=False)
@@ -128,7 +146,7 @@ class _TyBaseItem(pytest.Item):
 class TyItem(_TyBaseItem):
     name = "ty"
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: typing.Any, **kwargs: typing.Any) -> None:  # noqa: ANN401
         super().__init__(*args, **kwargs)
         self.add_marker(TyItem.name)
 
@@ -145,7 +163,7 @@ class TyItem(_TyBaseItem):
 class TyStatusItem(_TyBaseItem):
     name = "ty::status"
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: typing.Any, **kwargs: typing.Any) -> None:  # noqa: ANN401
         super().__init__(*args, **kwargs)
         self.add_marker(TyItem.name)
 

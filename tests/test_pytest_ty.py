@@ -1,4 +1,5 @@
 import subprocess
+import typing
 
 import pytest
 
@@ -36,7 +37,7 @@ def passing_test(pytester: pytest.Pytester) -> None:
 
 @pytest.fixture
 def timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    def mock_run(*args, **kwargs):
+    def mock_run(*args: object, **kwargs: object) -> typing.NoReturn:
         raise subprocess.TimeoutExpired(cmd=[], timeout=1)
 
     monkeypatch.setattr(subprocess, "run", mock_run)
