@@ -66,5 +66,5 @@ For changes that only affect linting, formatting, or type annotations, run the
 tool environments in one command:
 
 ```sh
-tox -e check,format,type
+tox -e check,format,type-min,type-max
 ```
