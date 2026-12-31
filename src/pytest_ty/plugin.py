@@ -6,7 +6,6 @@ import sys
 import typing
 
 import pytest
-from ty import find_ty_bin
 
 if typing.TYPE_CHECKING:  # pragma: no cover
     import pathlib
@@ -111,6 +110,8 @@ def _parse_ty_output(output: str) -> dict[str, list[str]]:
 
 @functools.cache
 def _ty_bin() -> str:
+    from ty import find_ty_bin  # noqa: PLC0415
+
     return find_ty_bin()
 
 
